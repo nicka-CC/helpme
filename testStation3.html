@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <title>AR-кот + викторина (исправлено)</title>
+
+  <!-- three + loaders + AR.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.122.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.122.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js/three.js/build/ar-threex.js"></script>
+  <link href="https://fonts.sberbank.ru/css?family=SB+Sans:300,400,500,600,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'SB Sans Text', 'SB Sans', sans-serif !important;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+      font-family: 'SB Sans Text', 'SB Sans', sans-serif;
+    }
+
+    #arjs-video, video {
+      z-index: 0 !important;
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      margin: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      object-fit: cover !important;
+    }
+
+    canvas {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      margin: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      object-fit: cover !important;
+      z-index: 1 !important;
+    }
+
+    #ui {
+      position: fixed;
+      bottom: 4%;
+      left: 50%;
+      transform: translate(-50%, -7%);
+      background: rgba(255, 255, 255, 0.15); /* светлее и более прозрачное стекло */
+      backdrop-filter: blur(100px); /* основной эффект стекла */
+      -webkit-backdrop-filter: blur(100px); /* поддержка Safari */
+      color: #ffffff;
+      font-family: sans-serif;
+      border-radius: 35px;
+      font-size: 50px;
+      padding: 25px;
+      width: 80vw;
+      z-index: 99;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    #kl {
+      display:none;
+      font-family: sans-serif;
+      position: fixed;
+      top: 30px;
+      right: 30px;
+      width: auto;
+      z-index: 98;
+      background: rgba(255, 255, 255, 0.15); /* светлее и более прозрачное стекло */
+      backdrop-filter: blur(100px); /* основной эффект стекла */
+      -webkit-backdrop-filter: blur(100px);
+      padding: 20px 40px;
+      border-radius: 35px;
+    }
+    #topAsk {
+      font-family: sans-serif;
+      position: fixed;
+      display: flex;
+      border-radius: 35px;
+      font-size: 40px;
+      font-weight: bold;
+      padding: 35px;
+      top: 10vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80vw;
+      z-index: 98;
+      background: #00B0F44D;; /* светлее и более прозрачное стекло */
+      backdrop-filter: blur(100px); /* основной эффект стекла */
+      -webkit-backdrop-filter: blur(100px);
+      color: #ffffff;
+    }
+
+    #ui h2 {
+      margin: 6px 0 10px;
+      color: #ffffff;
+    }
+
+    #ui p {
+      margin: 6px 0;
+      color: #ffffff;
+    }
+
+    #kl p2 {
+      font-size: 50px;
+      color: #ffffff;
+      font-weight: bold;
+    }
+
+    .optionBtn {
+      border-radius: 90px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      font-size: 38px;
+      min-height: 140px;
+      background: #77777733;
+      margin-top: 25px;
+      padding: 30px 60px;
+      display: block;
+      width: 100%;
+
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      cursor: pointer;
+      text-align: left;
+    }
+    .buttonS {
+      border-radius: 60px;
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      font-size: 38px;
+
+      background: #77777733;
+      margin-top: 25px;
+      padding: 15px 60px;
+
+      background: linear-gradient(100deg, #9bee4d, #65cac6);
+
+      color: #fff;
+
+      cursor: pointer;
+    }
+    button.primary {
+      margin-top: 25px;
+      padding: 30px 60px;
+      width: 100%;
+      min-height: 140px;
+      border-radius: 90px;
+      background: linear-gradient(100deg, #9bee4d, #65cac6);
+      border: none;
+      color: #fff;
+      font-size: 50px;
+      cursor: pointer;
+    }
+    #questionCounter {
+      display: none;
+      font-family: sans-serif;
+      position: fixed;
+      top: 30px;
+      left: 30px;
+      /*transform: translateX(-50%);*/
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(80px);
+      -webkit-backdrop-filter: blur(80px);
+      color: #ffffff;
+      font-size: 55px;
+      padding: 20px 40px;
+      border-radius: 35px;
+      z-index: 100;
+    }
+    #soundOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      background: rgba(0,0,0,0.25); /* легкое затемнение */
+      z-index: 9999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .soundBox {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 40px 60px;
+      border-radius: 35px;
+      text-align: center;
+      backdrop-filter: blur(20px);
+    }
+
+    #soundStartBtn {
+      font-size: 42px;
+      padding: 30px 70px;
+      border-radius: 90px;
+      background: linear-gradient(100deg, #9bee4d, #65cac6);
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+  </style>
+</head>
+<body>
+<video id="sbercat-video" playsinline muted loop>
+  <source src="hi.mp4" type="video/mp4">
+  Ваш браузер не поддерживает видео.
+</video>
+
+<!-- Аудио -->
+<audio id="speech_intro" src="Sberkot_Quest_2 (mp3cut.net).wav" preload="auto"></audio>
+<audio id="speech_q1" src="speech2q1.mp3" preload="auto"></audio>
+<audio id="speech_q2" src="speech2q2.mp3" preload="auto"></audio>
+<audio id="speech_q3" src="speech2q3.mp3" preload="auto"></audio>
+<audio id="speech_correct" src="yes.mp3" preload="auto"></audio>
+<audio id="speech_wrong" src="no.mp3" preload="auto"></audio>
+<audio id="speech_final" src="speech22.mp3" preload="auto"></audio>
+
+<!-- UI -->
+<div id="topAsk"></div>
+<div id="ui">
+  <!--    <h2 id="title">Привет, следопыт!</h2>-->
+  <p id="desc">Смотри-ка, ты отлично справился — нашёл мои следы-подсказки!<br>Готов начать викторину?</p>
+  <div id="controls">
+    <button id="startBtn" class="primary">Старт</button>
+  </div>
+</div>
+<div id="questionCounter"></div>
+<div id="kl"></div>
+<div id="soundOverlay">
+  <div class="soundBox">
+    <div style="color:white; font-size: 60px; margin-bottom: 30px">Начнём?</div>
+    <button id="soundStartBtn">Готов</button>
+  </div>
+</div>
+
+<script>
+  let scene, camera, renderer, clock, mixer, model;
+  let arSource, arContext, markerRoot;
+  let video, pctx, videoTexture;
+
+
+  function initAR() {
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.1, 100);
+    scene.add(camera);
+
+    renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    arSource = new THREEx.ArToolkitSource({sourceType: 'webcam'});
+    arSource.init(() => {
+      onResize();
+      setTimeout(() => {
+        const v = document.querySelector('video, #arjs-video');
+        // if (v) {
+        //   v.style.position = 'fixed';
+        //   v.style.top = '0';
+        //   v.style.left = '0';
+        //   v.style.width = '100vw';
+        //   v.style.height = '100vh';
+        //   v.style.objectFit = 'cover';
+        //   v.style.zIndex = '0';
+        // }
+        // renderer.domElement.style.zIndex = '1';
+      }, 300);
+    });
+
+    window.addEventListener('resize', onResize);
+
+    function onResize() {
+      if (!arSource || !arSource.ready) return;
+      arSource.onResizeElement();
+      arSource.copyElementSizeTo(renderer.domElement);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    arContext = new THREEx.ArToolkitContext({
+      cameraParametersUrl: 'camera_para.dat',
+      detectionMode: 'mono'
+    });
+
+    arContext.init(() => {
+      camera.projectionMatrix.copy(arContext.getProjectionMatrix());
+    });
+
+    // Привязка к маркеру
+    markerRoot = new THREE.Group();
+    scene.add(markerRoot);
+
+
+    // Свет
+    const hemi = new THREE.HemisphereLight(0xffffff, 1);
+    hemi.position.set(0.5, 1, 0.25);
+    scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xffffff, 1.2);
+    dir.position.set(1, 1, 1);
+    scene.add(dir);
+
+    // Модель
+    clock = new THREE.Clock();
+    const loader = new THREE.GLTFLoader();
+    loader.load('tell2.glb',
+            (gltf) => {
+              model = gltf.scene;
+              // model.scale.set(2,2,2);
+              model.position.set(-2, 1, -30); // немного дальше, можно подстроить
+              // scene.add(model);
+              mixer = new THREE.AnimationMixer(model);
+              if (gltf.animations && gltf.animations.length) {
+                gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
+              }
+            },
+            undefined,
+            (err) => console.warn('Ошибка загрузки модели:', err)
+    );
+
+    topAsk.innerHTML = `<div><h2>Привет, следопыт!</h2><div>Смотри-ка, ты отлично справился — нашёл мои следы-подсказки!<br>Готов начать викторину?</p></div></div>`;
+    // topAsk.textContent = q.title;
+    desc.textContent = '';
+    ui.style.background = 'rgba(153,255,221,0)';
+    ui.style.padding = '0';
+    ui.style.backdropFilter= 'blur(0px)';
+    // controls.innerHTML = `<button id="startBtn" class="primary">Старт</button>`;
+    // Видео-хромакей
+    video = document.getElementById('sbercat-video');
+    video.style.position = 'absolute';
+    video.style.width = '300px';
+    video.style.height = 'auto';
+    video.style.top = '50%';
+    video.style.left = '50%';
+    video.style.transform = 'translate(-50%, -50%)';
+    video.style.opacity = '0';
+    video.style.pointerEvents = 'none';
+    video.play().catch(() => {
+      document.body.addEventListener('click', () => video.play(), {once: true});
+    });
+
+    const vW = 576, vH = 576;
+    const processingCanvas = document.createElement('canvas');
+    processingCanvas.width = vW;
+    processingCanvas.height = vH;
+    pctx = processingCanvas.getContext('2d', {willReadFrequently: true});
+
+    videoTexture = new THREE.CanvasTexture(processingCanvas);
+    videoTexture.minFilter = THREE.LinearFilter;
+    videoTexture.magFilter = THREE.LinearFilter;
+
+    const videoMaterial = new THREE.MeshBasicMaterial({
+      map: videoTexture,
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthTest: false
+    });
+
+    const aspect = vW / vH;
+    const planeHeight = 1.6;
+    const planeWidth = planeHeight * aspect;
+    const videoPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(planeWidth, planeHeight),
+            videoMaterial
+    );
+    videoPlane.position.set(0, -0.4, -5);
+    markerRoot.add(videoPlane);
+  }
+  const questionCounter = document.getElementById('questionCounter');
+
+  function updateCounter(currentIndex, total) {
+    questionCounter.style.display='block'
+    questionCounter.textContent = `Вопрос ${currentIndex + 1}/${total}`;
+  }
+
+  function applyChromaKey2() {
+    if (!pctx || !videoTexture) return;
+    const vW = 576, vH = 576;
+    pctx.drawImage(video, 0, 0, vW, vH);
+    const frame = pctx.getImageData(0, 0, vW, vH);
+    const d = frame.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const greenDiff = g - Math.max(r, b);
+      if (greenDiff > 30) d[i + 3] = 0;
+    }
+    pctx.putImageData(frame, 0, 0);
+    videoTexture.needsUpdate = true;
+  }
+
+  let currentQuestionAudio = null;
+
+  function stopAllAudio() {
+    const allAudio = [
+      audioIntro,
+      ...audioQ,
+      audioCorrect,
+      audioWrong,
+      audioFinal
+    ];
+    allAudio.forEach(a => {
+      try {
+        a.pause();
+        a.currentTime = 0;
+      } catch (e) {
+      }
+    });
+    if (currentQuestionAudio) {
+      try {
+        currentQuestionAudio.pause();
+        currentQuestionAudio.currentTime = 0;
+      } catch (e) {
+      }
+    }
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (arSource && arSource.ready && arSource.domElement) {
+      arContext.update(arSource.domElement);
+    }
+    if (mixer) mixer.update(clock.getDelta());
+    if (video && !video.paused && !video.ended) applyChromaKey2();
+    renderer.render(scene, camera);
+  }
+
+  /* ==================================
+     Викторина — вопросы, звуки, логика
+     ================================== */
+
+  const audioIntro = document.getElementById('speech_intro');
+  const audioQ = [
+    document.getElementById('speech_q1'),
+    document.getElementById('speech_q2'),
+    document.getElementById('speech_q3')
+  ];
+  const audioCorrect = document.getElementById('speech_correct');
+  const audioWrong = document.getElementById('speech_wrong');
+  const audioFinal = document.getElementById('speech_final');
+
+  const ui = document.getElementById('ui');
+  const title = document.getElementById('title');
+  const desc = document.getElementById('desc');
+  const controls = document.getElementById('controls');
+  const controlskl = document.getElementById('kl');
+  const startBtn = document.getElementById('startBtn');
+  const topAsk = document.getElementById('topAsk');
+
+  if (!localStorage.getItem('user_id')) localStorage.setItem('user_id', crypto.randomUUID());
+  if (!localStorage.getItem('total_balls')) localStorage.setItem('total_balls', '0');
+  if (!localStorage.getItem('questionCount')) localStorage.setItem('questionCount', '9');
+
+  const currentFile = window.location.pathname.split('/').pop();  // 'mainStation2.html'
+  let expectedStation = localStorage.getItem('currentStation');
+  console.log('expectedStation:', expectedStation);
+  console.log('currentFile:', currentFile);
+  if ((currentFile !== expectedStation) && expectedStation) {
+    alert('Эй, следопыт, ты потерялся! Это не та станция. Вернись к предыдущей и следуй по следам!');
+    window.location.href = 'qr.html';  // или на предыдущую: goToNextStation(previousStation);
+
+  }
+  // пул вопросов (можно расширять)
+  const questionPoolTenn = [
+    {
+      id: 1,
+      title: 'Потеря карты',
+      question: 'Что нужно делать, если потерял банковскую карту?',
+      options: [
+        'Продолжать использовать её для онлайн покупок',
+        'Позвонить в банк и заблокировать карту как можно скорее',
+        'Искать карту в течение нескольких дней, прежде чем что-либо делать'
+      ],
+      correctIndex: 1,
+      rightText: 'Чтобы защитить свои деньги, нужно сразу позвонить в банк и заблокировать утерянную карту.',
+      wrongText: 'Чтобы защитить свои деньги, нужно сразу позвонить в банк и заблокировать утерянную карту.',
+      audio: 'speech2q1.mp3',
+      video: 'ожидание.mp4'
+    },
+    {
+      id: 2,
+      title: 'Контроль расходов',
+      question: 'Ты заметил, что в последний месяц тратишь больше денег, чем обычно. Что будешь делать?',
+      options: [
+        'Игнорировать и продолжать так же',
+        'Попросишь ещё денег у родителей',
+        'Запишешь все свои расходы и постараешься их сократить'
+      ],
+      correctIndex: 2,
+      rightText: 'Записывая расходы, можно понять, на что уходят деньги, и найти способы уменьшить ненужные траты, что помогает лучше контролировать бюджет.',
+      wrongText: 'Записывая расходы, можно понять, на что уходят деньги, и найти способы уменьшить ненужные траты, что помогает лучше контролировать бюджет.',
+      audio: 'speech2q2.mp3',
+      video: 'ожидание.mp4'
+    },
+    {
+      id: 3,
+      title: 'Сбережения',
+      question: 'Ты хочешь начать копить деньги, но не знаешь, где лучше хранить сбережения. Что будешь делать?',
+      options: [
+        'Хранить дома в кошельке',
+        'Откроешь банковский вклад или накопительный счёт',
+        'Отдашь все деньги друзьям на хранение'
+      ],
+      correctIndex: 1,
+      rightText: 'Банковский вклад обеспечивает сохранность и приносит процент на сбережения.',
+      wrongText: 'Банковский вклад обеспечивает сохранность и приносит процент на сбережения.',
+      audio: 'speech2q3.mp3',
+      video: 'ожидание.mp4'
+    },
+    {
+      id: 4,
+      title: 'Безопасность PIN-кода',
+      question: 'Можно ли делиться с друзьями PIN-кодом от своей банковской карты?',
+      options: [
+        'Да, если друг просит помочь с оплатой',
+        'Только в экстренных случаях',
+        'Нет, PIN-код должен оставаться только у владельца карты'
+      ],
+      correctIndex: 2,
+      rightText: 'PIN-код — личная информация, и её нельзя никому сообщать, чтобы не допустить мошенничества.',
+      wrongText: 'PIN-код — личная информация, и её нельзя никому сообщать, чтобы не допустить мошенничества.',
+      audio: 'speech2q4.mp3',
+      video: 'ожидание.mp4'
+    },
+    {
+      id: 5,
+      title: 'Хранение карты',
+      question: 'Почему не стоит хранить PIN-код и карту вместе?',
+      options: [
+        'Потому что так удобнее',
+        'Потому что, если карта потеряется, злоумышленник сможет сразу ей воспользоваться',
+        'Если хранить вместе, карта перестанет работать'
+      ],
+      correctIndex: 1,
+      rightText: 'Хранить карту и PIN-код отдельно — важное правило безопасности, чтобы защитить деньги от мошенников.',
+      wrongText: 'Хранить карту и PIN-код отдельно — важное правило безопасности, чтобы защитить деньги от мошенников.',
+      audio: 'speech2q5.mp3',
+      video: 'ожидание.mp4'
+    }
+  ];
+  const questionPool = [
+    {
+      id: 1,
+      title: 'Хорошая учеба',
+      question: 'За хорошую учебу ты получил 500 рублей. Что делать с этими деньгами?',
+      options: [
+        'Всё на сладости и игры – я заслужил!',
+        'Часть денег в копилку, а часть потрачу на приятную вещь',
+        'Поделюсь деньгами с друзьями – вместе тратить веселее!'
+      ],
+      correctIndex: 1,
+      rightText: 'Важно покупать полезные вещи и не тратить всё сразу. Часть денег лучше отложить на потом, чтобы хватило на что-нибудь особенное или нужное.',
+      wrongText: 'Важно покупать полезные вещи и не тратить всё сразу. Часть денег лучше отложить на потом, чтобы хватило на что-нибудь особенное или нужное.',
+      audio: 'speech2q1t.mp3',
+      video: 'ожидание.mp4'
+    },
+    {
+      id: 2,
+      title: 'Безопасность в интернете',
+      question: 'Знакомый из соцсети прислал странную ссылку, говорит, что там интересные игры и мультики. Что делать?',
+      options: [
+        'Перейду по ссылке — звучит заманчиво!',
+        'Отправлю ссылку друзьям, чтобы они тоже посмотрели',
+        'Обращусь ко взрослому, чтобы проверить ссылку'
+      ],
+      correctIndex: 2,
+      rightText: 'Всегда проверяй сомнительные ссылки совместно со взрослыми, чтобы убедиться в их безопасности.',
+      wrongText: 'Всегда проверяй сомнительные ссылки совместно со взрослыми, чтобы убедиться в их безопасности.',
+      audio: 'speech2q2t.mp3',
+      video: 'ожидание.mp4'
+    },
+    {
+      id: 3,
+      title: 'Финансовая безопасность',
+      question: 'Знакомый из школы сказал, что потерял деньги и просит у тебя 300 рублей, обещает отдать завтра. Что сделаешь?',
+      options: [
+        'Позвоню родителям и посоветуюсь с ними',
+        'Дам деньги — ведь человеку действительно плохо',
+        'Попробую помочь иначе, кроме займа денег'
+      ],
+      correctIndex: 0,
+      rightText: 'Никогда нельзя передавать деньги незнакомым людям без консультации взрослых.',
+      wrongText: 'Никогда нельзя передавать деньги незнакомым людям без консультации взрослых.',
+      audio: 'speech2q3t.mp3',
+      video: 'ожидание.mp4'
+    },
+    {
+      id: 4,
+      title: 'Покупки и бюджет',
+      question: 'Хочешь подарить маме красивую вазу, но она стоит больше, чем у тебя есть. Как поступить?',
+      options: [
+        'Попрошу денег у друзей',
+        'Найду вазу дешевле или сделаю поделку своими руками',
+        'Использую кредитную карту взрослых – я знаю, где она лежит!'
+      ],
+      correctIndex: 1,
+      rightText: 'Нельзя тратить больше, чем у тебя есть, а мама больше всего обрадуется поделке.',
+      wrongText: 'Нельзя тратить больше, чем у тебя есть, а мама больше всего обрадуется поделке.',
+      audio: 'speech2q4t.mp3',
+      video: 'ожидание.mp4'
+    },
+    {
+      id: 5,
+      title: 'Интернет-угрозы',
+      question: 'Незнакомец в соцсетях пишет тебе сообщения с угрозами. Что надо сделать?',
+      options: [
+        'Не обращаю внимания – что он мне сделает?!',
+        'Покажу взрослому',
+        'Отвечу грубостью – он заслужил!'
+      ],
+      correctIndex: 1,
+      rightText: 'Взрослые помогут разобраться в ситуации и защитят ребёнка от возможной опасности.',
+      wrongText: 'Взрослые помогут разобраться в ситуации и защитят ребёнка от возможной опасности.',
+      audio: 'speech2q5t.mp3',
+      video: 'ожидание.mp4'
+    }
+  ];
+
+
+  // вычислить numQuestions = floor(questionCount/3), min1 max3
+  // 3 → 1, 9 → 3, 15 → 5
+  let qCountLS = parseInt(localStorage.getItem('questionCount'), 10);
+  let difficulty = localStorage.getItem('difficulty');
+
+  if (isNaN(qCountLS) || qCountLS <= 0) qCountLS = 9;
+
+  // делим на 3
+  let numQuestions = Math.max(1, Math.floor(qCountLS / 3));
+
+  // ограничение только по размеру пула
+  if (difficulty === 'teen') {
+    if (numQuestions > questionPoolTenn.length) {
+      numQuestions = questionPoolTenn.length;
+    }
+  } else {
+    if (numQuestions > questionPool.length) {
+      numQuestions = questionPool.length;
+    }
+  }
+
+
+  // взять случайные вопросы
+  function pickRandomQuestions(pool, n) {
+    const a = pool.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a.slice(0, n);
+  }
+
+  let questions = pickRandomQuestions(difficulty === 'teen' ? questionPoolTenn : questionPool, numQuestions);
+
+  let currentIndex = 0;
+  let totalBalls = parseInt(localStorage.getItem('total_balls') || '0', 10);
+
+  // запуск intro (бросаем ошибку, если авто-старт заблокирован)
+  // audioIntro.play().catch(() => { /* автоплей может быть заблокирован */
+  // });
+  document.getElementById("soundStartBtn").addEventListener("click", () => {
+    // включаем звук
+    audioIntro.play().catch(()=>{});
+
+    // скрываем слой
+    document.getElementById("soundOverlay").style.display = "none";
+  });
+
+
+  // старт кнопка
+  startBtn.addEventListener('click', () => {
+    // если интро всё ещё идёт — останавливаем и стартуем викторину
+    try {
+      audioIntro.pause();
+      audioIntro.currentTime = 0;
+      updateCounter(1, questions.length);
+    } catch (e) {
+    }
+    startQuiz();
+  });
+
+  function startQuiz() {
+    // показываем первый вопрос
+    currentIndex = 0;
+    renderQuestion(currentIndex);
+  }
+
+  function renderQuestion(idx) {
+    if (idx >= questions.length) return finishQuiz();
+    const q = questions[idx];
+    stopAllAudio(); // выключаем все звуки
+    updateCounter(idx, questions.length);
+    const videoEl = document.getElementById("sbercat-video");
+    videoEl.src = q.video; // Подмена видео
+    videoEl.play().catch(() => {
+    });
+    // создаём аудио именно для этого вопроса
+    if (q.audio) {
+      const voice = new Audio(q.audio);
+      voice.volume = 1.0;
+      voice.play().catch(() => {
+      });
+      // сохраним, чтобы при переходе можно было остановить
+      currentQuestionAudio = voice;
+    }
+
+    // title.textContent = '';
+    topAsk.innerHTML = `<div><h2>${q.title}</h2><div>${q.question}</div></div>`;
+    // topAsk.textContent = q.title;
+    desc.textContent = '';
+    ui.style.background = 'rgba(153,255,221,0)';
+    ui.style.padding = '0';
+    ui.style.backdropFilter= 'blur(0px)';
+    controls.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.className = 'optionBtn';
+      b.textContent = (['A)', 'B)', 'C)'][i] || (i + 1) + ')') + ' ' + opt;
+      b.addEventListener('click', () => onAnswer(i, idx));
+      controls.appendChild(b);
+    });
+
+    const scoreLine = document.createElement('p');
+    scoreLine.style.color = '#9fd';
+    scoreLine.style.marginTop = '8px';
+    scoreLine.textContent = `Баллы: ${totalBalls}`;
+    controlskl.textContent = '';
+    controlskl.style.display='block';
+    const scoreLine2 = document.createElement('p2');
+    scoreLine2.style.color = '#ffffff';
+    scoreLine2.style.marginTop = '8px';
+    scoreLine2.textContent = `Баллы: ${totalBalls}`;
+    // controls.appendChild(scoreLine);
+    controlskl.appendChild(scoreLine2);
+  }
+
+
+  function onAnswer(selectedIndex, questionIdx) {
+    const q = questions[questionIdx];
+    if (selectedIndex === q.correctIndex) {
+      // правильный: +1 балл, сохраняем, играем correct (фоном) и ПЕРЕХОДИМ СРАЗУ на следующий вопрос
+      const videoEl = document.getElementById("sbercat-video");
+      videoEl.src = "качает_головой_нет_2_удвл (1).mp4"; // Подмена видео
+      videoEl.play().catch(() => {
+      });
+      totalBalls += 1;
+      localStorage.setItem('total_balls', String(totalBalls));
+      try {
+        audioWrong.pause();
+      } catch (e) {
+      }
+      stopAllAudio()
+      try {
+        audioCorrect.currentTime = 0;
+        audioCorrect.play().catch(() => {
+        });
+      } catch (e) {
+      }
+      topAsk.innerHTML = `<div><h2>Правильно!</h2><div>${q.rightText}</div></div>`;
+      desc.textContent = '';
+      ui.style.background = 'rgba(153,255,221,0)';
+      ui.style.padding = '0';
+      ui.style.backdropFilter= 'blur(0px)';
+      // краткий фидбек на экране, затем сразу следующий вопрос
+      // title.textContent = 'Правильно!';
+      // desc.textContent = q.rightText;
+      controls.innerHTML = '';
+      const nextBtn = document.createElement('button');
+
+      nextBtn.className = 'primary';
+      nextBtn.textContent = 'Далее';
+      nextBtn.addEventListener('click', () => {
+        renderQuestion(questionIdx + 1);
+      });
+      // Показываем кнопку и также автоматически переходим без ожидания (пользователь может нажать, если хочет)
+      controls.appendChild(nextBtn);
+      // Авто-переход моментально (вариант А), но добавим небольшую задержку 300ms чтобы звук начал играть
+      setTimeout(() => renderQuestion(questionIdx + 1), 700000);
+    } else {
+      // неправильный: проигрываем wrong, показываем объяснение и повторяем тот же вопрос
+      try {
+        audioCorrect.pause();
+      } catch (e) {
+      }
+      stopAllAudio()
+      try {
+        audioWrong.currentTime = 0;
+        audioWrong.play().catch(() => {
+        });
+      } catch (e) {
+      }
+      const videoEl = document.getElementById("sbercat-video");
+      videoEl.src = "качает_головой_нет_2_удвл (1).mp4"; // Подмена видео
+      videoEl.play().catch(() => {
+      });
+      topAsk.innerHTML = `<div><h2>Подумай ещё</h2><div>${q.wrongText}</div></div>`;
+      desc.textContent = '';
+      ui.style.background = 'rgba(153,255,221,0)';
+      ui.style.padding = '0';
+      ui.style.backdropFilter= 'blur(0px)';
+      // title.textContent = 'Подумай ещё';
+      // desc.textContent = q.wrongText;
+      controls.innerHTML = '';
+      const retryBtn = document.createElement('button');
+      retryBtn.className = 'primary';
+      retryBtn.textContent = 'Попробовать ещё';
+      retryBtn.addEventListener('click', () => {
+        renderQuestion(questionIdx); // повторяем
+      });
+      controls.appendChild(retryBtn);
+      // также можно автоматически показать тот же вопрос после короткой задержки:
+      setTimeout(() => renderQuestion(questionIdx), 700000);
+    }
+  }
+
+  function finishQuiz() {
+    stopAllAudio();
+    try {
+      audioFinal.currentTime = 0;
+      audioFinal.play().catch(() => {
+      });
+    } catch (e) {
+    }
+    topAsk.innerHTML = `<div><h2>Отличная работа!</h2><div>Ты прошёл станцию. Твои баллы: ${totalBalls}</div></div>`;
+    desc.textContent = '';
+    ui.style.background = 'rgba(153,255,221,0)';
+    ui.style.padding = '0';
+    ui.style.backdropFilter= 'blur(0px)';
+    // title.textContent = 'Отличная работа!';
+    // desc.textContent = `Ты прошёл станцию. Твои баллы: ${totalBalls}`;
+    controls.innerHTML = '';
+    const next = document.createElement('button');
+    next.className = 'primary';
+    next.textContent = 'Вперёд, на поиски следующей станции!';
+    next.addEventListener('click', () => {
+      // Реализуй переход на следующую станцию в своем проекте
+      localStorage.setItem("currentStation", 'mainStation3.html');
+      window.location.href = 'qr.html';
+    });
+    controls.appendChild(next);
+  }
+
+  /* Инициализация AR и рендер цикла */
+  initAR();
+  animate();
+
+</script>
+</body>
+</html>

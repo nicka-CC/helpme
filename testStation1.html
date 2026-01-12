@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <title>AR-кот + викторина (исправлено)</title>
+
+  <link rel="preload" href="mp4/station1/cat_2_scene_25Fps_v3(1).mp4" as="video" type="video/mp4">
+  <link rel="preload" href="mp4/station2/cat_2_scene_waiting_30Fps.mp4" as="video" type="video/mp4">
+  <link rel="preload" href="mp4/station2/Da_30Fps.mp4" as="video" type="video/mp4">
+  <link rel="preload" href="mp4/station2/2_NO_30Fps 2.mp4" as="video" type="video/mp4">
+  <link rel="preload" href="mp4/station1/waiting_coffe_30Fps.mp4" as="video" type="video/mp4">
+  <link rel="preload" href="mp4/station1/cat_2_scene_wrong_station_30Fps.mp4" as="video" type="video/mp4">
+  <link rel="preload" href="mp4/station2/scen_3_30Fps.mp4" as="video" type="video/mp4">
+  <link rel="preload" href="mp4/station2/cat_4_scene_30Fps.mp4" as="video" type="video/mp4">
+
+  <link href="https://fonts.sberbank.ru/css?family=SB+Sans:300,400,500,600,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'SB Sans Text', 'SB Sans', sans-serif !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+      font-family: 'SB Sans Text', 'SB Sans', sans-serif;
+    }
+
+    #blur-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 1;
+      display: none;
+    }
+
+    #ui {
+      position: fixed;
+      bottom: 4%;
+      left: 50%;
+      transform: translate(-50%, -7%);
+      background: rgba(255, 255, 255, 0.15); /* светлее и более прозрачное стекло */
+      /*backdrop-filter: blur(100px); !* основной эффект стекла *!*/
+      /*-webkit-backdrop-filter: blur(100px); !* поддержка Safari *!*/
+      color: #ffffff;
+      font-family: sans-serif;
+      border-radius: 35px;
+      font-size: 50px;
+      padding: 25px;
+      width: 80vw;
+      z-index: 99;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    #kl {
+      display:none;
+      font-family: sans-serif;
+      position: fixed;
+      top: 30px;
+      right: 30px;
+      width: auto;
+      z-index: 98;
+      background: rgba(255, 255, 255, 0.15); /* светлее и более прозрачное стекло */
+      backdrop-filter: blur(100px); /* основной эффект стекла */
+      -webkit-backdrop-filter: blur(100px);
+      padding: 20px 40px;
+      border-radius: 35px;
+    }
+    #topAsk {
+      font-family: sans-serif;
+      position: fixed;
+      display: flex;
+      border-radius: 35px;
+      font-size: 40px;
+      font-weight: bold;
+      padding: 35px;
+      top: 10vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80vw;
+      z-index: 98;
+      background:
+              linear-gradient(
+                      0deg,
+                      rgba(0, 176, 244, 0.3),
+                      rgba(0, 176, 244, 0.3)
+              ),
+              linear-gradient(
+                      -68.51deg,
+                      rgba(250, 237, 0, 0.3) 0%,
+                      rgba(17, 189, 28, 0.3) 50%,
+                      rgba(33, 160, 56, 0.3) 100%
+              ); /* светлее и более прозрачное стекло */
+      backdrop-filter: blur(100px); /* основной эффект стекла */
+      -webkit-backdrop-filter: blur(100px);
+      color: #ffffff;
+    }
+
+    #ui h2 {
+      margin: 6px 0 10px;
+      color: #ffffff;
+    }
+
+    #ui p {
+      margin: 6px 0;
+      color: #ffffff;
+    }
+
+    #kl p2 {
+      font-size: 50px;
+      color: #ffffff;
+      font-weight: bold;
+    }
+
+    .optionBtn {
+      border-radius: 90px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      font-size: 38px;
+      min-height: 140px;
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      background: #77777733;
+      margin-top: 25px;
+      padding: 30px 60px;
+      display: block;
+      width: 100%;
+      color: #fff;
+      cursor: pointer;
+      text-align: left;
+
+    }
+    .buttonS {
+      border-radius: 60px;
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      font-size: 38px;
+
+      background: #77777733;
+      margin-top: 25px;
+      padding: 15px 60px;
+      backdrop-filter: blur(80px);
+      -webkit-backdrop-filter: blur(80px);
+      background: linear-gradient(100deg, rgba(250, 237, 0, 1), rgba(88, 213, 105, 1),rgba(32, 199, 209, 1));
+
+      color: #fff;
+
+      cursor: pointer;
+    }
+    button.primary {
+      margin-top: 25px;
+      padding: 30px 60px;
+      width: 100%;
+      min-height: 140px;
+      border-radius: 90px;
+      background: linear-gradient(100deg, rgba(250, 237, 0, 1), rgba(88, 213, 105, 1),rgba(32, 199, 209, 1));
+      border: none;
+      color: #fff;
+      font-size: 50px;
+      cursor: pointer;
+    }
+    #questionCounter {
+      display: none;
+      font-family: sans-serif;
+      position: fixed;
+      top: 30px;
+      left: 30px;
+      /*transform: translateX(-50%);*/
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(80px);
+      -webkit-backdrop-filter: blur(80px);
+      color: #ffffff;
+      font-size: 55px;
+      padding: 20px 40px;
+      border-radius: 35px;
+      z-index: 100;
+    }
+
+    #soundOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      background: rgba(0,0,0,0.25); /* легкое затемнение */
+      z-index: 9999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #wrongStationPopup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0);
+      padding: 60px;
+      border-radius: 35px;
+      text-align: center;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between; /* Push content to top and bottom */
+      color: white;
+      width: 90vw;
+      height: 90vh; /* Give it some height to work with */
+      box-sizing: border-box;
+    }
+
+    .soundBox {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 40px 60px;
+      border-radius: 35px;
+      text-align: center;
+      backdrop-filter: blur(20px);
+    }
+
+    #soundStartBtn {
+      font-size: 42px;
+      padding: 30px 70px;
+      border-radius: 90px;
+      background: linear-gradient(100deg, rgba(250, 237, 0, 1), rgba(88, 213, 105, 1),rgba(32, 199, 209, 1));
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<video id="webcam-feed" playsinline autoplay muted style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 1;"></video>
+<video id="sbercat-video-1" playsinline autoplay src="mp4/station1/cat_2_scene_25Fps_v3(1).mp4" style="display: none;"></video>
+<video id="sbercat-video-2" playsinline  style="display: none;"></video>
+<canvas id="cat-canvas" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 2;"></canvas>
+
+<!-- Аудио -->
+<audio id="speech_intro" src="Sberkot_Quest_2 (mpt.net).wav"></audio>
+<audio id="speech_q1" src="mp3/speech2q1.mp3" preload="auto"></audio>
+<audio id="speech_q2" src="mp3/speech2q2.mp3" preload="auto"></audio>
+<audio id="speech_q3" src="mp3/speech2q3.mp3" preload="auto"></audio>
+<audio id="speech_correct" src="mp3/yes.mp3" preload="auto"></audio>
+<audio id="speech_wrong" src="mp3/no.mp3" preload="auto"></audio>
+<audio id="speech_final" src="mp3/speech22.mp3" preload="auto"></audio>
+
+<!-- UI -->
+<div id="topAsk"></div>
+<div id="ui">
+  <!--    <h2 id="title">Привет, следопыт!</h2>-->
+  <p id="desc">Смотри-ка, ты отлично справился — нашёл мои следы-подсказки!<br>Готов начать викторину?</p>
+  <div id="controls">
+    <button id="startBtn" class="primary">Старт</button>
+  </div>
+</div>
+<div id="questionCounter"></div>
+<div id="kl"></div>
+<div id="soundOverlay">
+  <div class="soundBox">
+    <div style="color:white; font-size: 60px; margin-bottom: 30px">Готов начать?</div>
+    <button id="soundStartBtn">Готов</button>
+  </div>
+</div>
+<div id="wrongStationPopup">
+  <div style=" font-family: sans-serif;
+
+      display: flex;
+      flex-direction: column;
+      border-radius: 35px;
+      font-size: 40px;
+      font-weight: bold;
+      padding: 35px;
+
+
+      width: 80vw;
+
+      background:
+              linear-gradient(
+                      0deg,
+                      rgba(0, 176, 244, 0.3),
+                      rgba(0, 176, 244, 0.3)
+              ),
+              linear-gradient(
+                      -68.51deg,
+                      rgba(250, 237, 0, 0.3) 0%,
+                      rgba(17, 189, 28, 0.3) 50%,
+                      rgba(33, 160, 56, 0.3) 100%
+              ); /* светлее и более прозрачное стекло */
+      backdrop-filter: blur(100px); /* основной эффект стекла */
+      -webkit-backdrop-filter: blur(100px);
+      color: #ffffff;"> <!-- Wrapper for text -->
+    <div style="font-size: 60px; margin-bottom: 30px">Эй, следопыт, ты потерялся!</div>
+    <div style="font-size: 40px;">Это не та станция. Вернись к предыдущей и следуй по следам!</div>
+  </div>
+  <button class="primary">Вернуться к поиску</button>
+</div>
+<div id="blur-overlay"></div>
+<script>
+  let activeVideo;
+  let currentQuestionAudio = null;
+
+  function handleWrongStation() {
+    // Hide ALL quiz UI to prevent interaction
+    document.getElementById('ui').style.display = 'none';
+    document.getElementById('soundOverlay').style.display = 'none';
+    document.getElementById('kl').style.display = 'none';
+    document.getElementById('topAsk').style.display = 'none';
+    document.getElementById('questionCounter').style.display = 'none';
+
+    // Show the blur overlay
+    const blurOverlay = document.getElementById('blur-overlay');
+    blurOverlay.style.display = 'block';
+
+    // Show the wrong station popup
+    const wrongStationPopup = document.getElementById('wrongStationPopup');
+    stopAllAudio();
+    wrongStationPopup.style.display = 'flex';
+
+    // Modify button to remove blur on click
+    const button = wrongStationPopup.querySelector('button');
+    button.onclick = function() {
+      blurOverlay.style.display = 'none';
+      window.location.href='qr.html';
+    };
+
+    playVideo('mp4/station1/cat_2_scene_wrong_station_30Fps.mp4');
+    [...document.querySelectorAll("video")].forEach(v => v.muted = false);
+  }
+
+  const questionCounter = document.getElementById('questionCounter');
+
+  function updateCounter(currentIndex, total) {
+    questionCounter.style.display='block'
+    questionCounter.textContent = `Вопрос ${currentIndex + 1}/${total}`;
+  }
+
+  const audioIntro = document.getElementById('speech_intro');
+  const audioQ = [
+    document.getElementById('speech_q1'),
+    document.getElementById('speech_q2'),
+    document.getElementById('speech_q3')
+  ];
+  const audioCorrect = document.getElementById('speech_correct');
+  const audioWrong = document.getElementById('speech_wrong');
+  const audioFinal = document.getElementById('speech_final');
+
+  function stopAllAudio() {
+    const allAudio = [
+      audioIntro,
+      ...audioQ,
+      audioCorrect,
+      audioWrong,
+      audioFinal
+    ];
+    allAudio.forEach(a => {
+      try {
+        a.pause();
+        a.currentTime = 0;
+      } catch (e) {
+      }
+    });
+    if (currentQuestionAudio) {
+      try {
+        currentQuestionAudio.pause();
+        currentQuestionAudio.currentTime = 0;
+      } catch (e) {
+      }
+    }
+  }
+
+  function playVideo(src, loop = false) {
+    const video1 = document.getElementById('sbercat-video-1');
+    const video2 = document.getElementById('sbercat-video-2');
+
+    let inactiveVideo = (activeVideo === video1) ? video2 : video1;
+
+    inactiveVideo.src = src;
+    inactiveVideo.loop = loop;
+    inactiveVideo.load();
+    inactiveVideo.play().then(() => {
+      activeVideo = inactiveVideo;
+    }).catch(e => console.error("Video play failed", e));
+  }
+
+  /* ==================================
+     Викторина — вопросы, звуки, логика
+     ================================== */
+
+  const ui = document.getElementById('ui');
+  const title = document.getElementById('title');
+  const desc = document.getElementById('desc');
+  const controls = document.getElementById('controls');
+  const controlskl = document.getElementById('kl');
+  const startBtn = document.getElementById('startBtn');
+  const topAsk = document.getElementById('topAsk');
+
+  if (!localStorage.getItem('user_id')) localStorage.setItem('user_id', crypto.randomUUID());
+  if (!localStorage.getItem('total_balls')) localStorage.setItem('total_balls', '0');
+  if (!localStorage.getItem('questionCount')) localStorage.setItem('questionCount', '9');
+
+
+  function setupQuiz() {
+    topAsk.innerHTML = `<div><h2>Привет, следопыт!</h2><div>Смотри-ка, ты отлично справился — нашёл мои следы-подсказки!<br>Готов начать викторину?</p></div></div>`;
+    desc.textContent = '';
+    ui.style.background = 'rgba(153,255,221,0)';
+    ui.style.padding = '0';
+
+    const questionPoolTenn = [
+      {
+        id: 1,
+        title: 'Потеря карты',
+        question: 'Что нужно делать, если потерял банковскую карту?',
+        options: [
+          'Продолжать использовать её для онлайн покупок',
+          'Позвонить в банк и заблокировать карту как можно скорее',
+          'Искать карту в течение нескольких дней, прежде чем что-либо делать'
+        ],
+        correctIndex: 1,
+        rightText: 'Чтобы защитить свои деньги, нужно сразу позвонить в банк и заблокировать утерянную карту.',
+        wrongText: 'Чтобы защитить свои деньги, нужно сразу позвонить в банк и заблокировать утерянную карту.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      },
+      {
+        id: 2,
+        title: 'Контроль расходов',
+        question: 'Ты заметил, что в последний месяц тратишь больше денег, чем обычно. Что будешь делать?',
+        options: [
+          'Игнорировать и продолжать так же',
+          'Попросишь ещё денег у родителей',
+          'Запишешь все свои расходы и постараешься их сократить'
+        ],
+        correctIndex: 2,
+        rightText: 'Записывая расходы, можно понять, на что уходят деньги, и найти способы уменьшить ненужные траты, что помогает лучше контролировать бюджет.',
+        wrongText: 'Записывая расходы, можно понять, на что уходят деньги, и найти способы уменьшить ненужные траты, что помогает лучше контролировать бюджет.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      },
+      {
+        id: 3,
+        title: 'Сбережения',
+        question: 'Ты хочешь начать копить деньги, но не знаешь, где лучше хранить сбережения. Что будешь делать?',
+        options: [
+          'Хранить дома в кошельке',
+          'Откроешь банковский вклад или накопительный счёт',
+          'Отдашь все деньги друзьям на хранение'
+        ],
+        correctIndex: 1,
+        rightText: 'Банковский вклад обеспечивает сохранность и приносит процент на сбережения.',
+        wrongText: 'Банковский вклад обеспечивает сохранность и приносит процент на сбережения.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      },
+      {
+        id: 4,
+        title: 'Безопасность PIN-кода',
+        question: 'Можно ли делиться с друзьями PIN-кодом от своей банковской карты?',
+        options: [
+          'Да, если друг просит помочь с оплатой',
+          'Только в экстренных случаях',
+          'Нет, PIN-код должен оставаться только у владельца карты'
+        ],
+        correctIndex: 2,
+        rightText: 'PIN-код — личная информация, и её нельзя никому сообщать, чтобы не допустить мошенничества.',
+        wrongText: 'PIN-код — личная информация, и её нельзя никому сообщать, чтобы не допустить мошенничества.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      },
+      {
+        id: 5,
+        title: 'Хранение карты',
+        question: 'Почему не стоит хранить PIN-код и карту вместе?',
+        options: [
+          'Потому что так удобнее',
+          'Потому что, если карта потеряется, злоумышленник сможет сразу ей воспользоваться',
+          'Если хранить вместе, карта перестанет работать'
+        ],
+        correctIndex: 1,
+        rightText: 'Хранить карту и PIN-код отдельно — важное правило безопасности, чтобы защитить деньги от мошенников.',
+        wrongText: 'Хранить карту и PIN-код отдельно — важное правило безопасности, чтобы защитить деньги от мошенников.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      }
+    ];
+    const questionPool = [
+      {
+        id: 1,
+        title: 'Хорошая учеба',
+        question: 'За хорошую учебу ты получил 500 рублей. Что делать с этими деньгами?',
+        options: [
+          'Всё на сладости и игры – я заслужил!',
+          'Часть денег в копилку, а часть потрачу на приятную вещь',
+          'Поделюсь деньгами с друзьями – вместе тратить веселее!'
+        ],
+        correctIndex: 1,
+        rightText: 'Важно покупать полезные вещи и не тратить всё сразу. Часть денег лучше отложить на потом, чтобы хватило на что-нибудь особенное или нужное.',
+        wrongText: 'Важно покупать полезные вещи и не тратить всё сразу. Часть денег лучше отложить на потом, чтобы хватило на что-нибудь особенное или нужное.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      },
+      {
+        id: 2,
+        title: 'Безопасность в интернете',
+        question: 'Знакомый из соцсети прислал странную ссылку, говорит, что там интересные игры и мультики. Что делать?',
+        options: [
+          'Перейду по ссылке — звучит заманчиво!',
+          'Отправлю ссылку друзьям, чтобы они тоже посмотрели',
+          'Обращусь ко взрослому, чтобы проверить ссылку'
+        ],
+        correctIndex: 2,
+        rightText: 'Всегда проверяй сомнительные ссылки совместно со взрослыми, чтобы убедиться в их безопасности.',
+        wrongText: 'Всегда проверяй сомнительные ссылки совместно со взрослыми, чтобы убедиться в их безопасности.',
+
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      },
+      {
+        id: 3,
+        title: 'Финансовая безопасность',
+        question: 'Знакомый из школы сказал, что потерял деньги и просит у тебя 300 рублей, обещает отдать завтра. Что сделаешь?',
+        options: [
+          'Позвоню родителям и посоветуюсь с ними',
+          'Дам деньги — ведь человеку действительно плохо',
+          'Попробую помочь иначе, кроме займа денег'
+        ],
+        correctIndex: 0,
+        rightText: 'Никогда нельзя передавать деньги незнакомым людям без консультации взрослых.',
+        wrongText: 'Никогда нельзя передавать деньги незнакомым людям без консультации взрослых.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      },
+      {
+        id: 4,
+        title: 'Покупки и бюджет',
+        question: 'Хочешь подарить маме красивую вазу, но она стоит больше, чем у тебя есть. Как поступить?',
+        options: [
+          'Попрошу денег у друзей',
+          'Найду вазу дешевле или сделаю поделку своими руками',
+          'Использую кредитную карту взрослых – я знаю, где она лежит!'
+        ],
+        correctIndex: 1,
+        rightText: 'Нельзя тратить больше, чем у тебя есть, а мама больше всего обрадуется поделке.',
+        wrongText: 'Нельзя тратить больше, чем у тебя есть, а мама больше всего обрадуется поделке.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      },
+      {
+        id: 5,
+        title: 'Интернет-угрозы',
+        question: 'Незнакомец в соцсетях пишет тебе сообщения с угрозами. Что надо сделать?',
+        options: [
+          'Не обращаю внимания – что он мне сделает?!',
+          'Покажу взрослому',
+          'Отвечу грубостью – он заслужил!'
+        ],
+        correctIndex: 1,
+        rightText: 'Взрослые помогут разобраться в ситуации и защитят ребёнка от возможной опасности.',
+        wrongText: 'Взрослые помогут разобраться в ситуации и защитят ребёнка от возможной опасности.',
+        video: 'mp4/station2/cat_2_scene_waiting_30Fps.mp4'
+      }
+    ];
+
+    let qCountLS = parseInt(localStorage.getItem('questionCount'), 10);
+    let difficulty = localStorage.getItem('difficulty');
+
+    if (isNaN(qCountLS) || qCountLS <= 0) qCountLS = 9;
+
+    let numQuestions = Math.max(1, Math.floor(qCountLS / 3));
+
+    if (difficulty === 'teen') {
+      if (numQuestions > questionPoolTenn.length) numQuestions = questionPoolTenn.length;
+    } else {
+      if (numQuestions > questionPool.length) numQuestions = questionPool.length;
+    }
+
+    function pickRandomQuestions(pool, n) {
+      const a = pool.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a.slice(0, n);
+    }
+
+    let questions = pickRandomQuestions(difficulty === 'teen' ? questionPoolTenn : questionPool, numQuestions);
+    let currentIndex = 0;
+    let totalBalls = parseInt(localStorage.getItem('total_balls') || '0', 10);
+
+    document.getElementById("soundStartBtn").addEventListener("click", () => {
+      [...document.querySelectorAll("video")].forEach(v => v.muted = false);
+      activeVideo.play().catch(()=>{});
+      document.getElementById("soundOverlay").style.display = "none";
+    });
+
+    startBtn.addEventListener('click', () => {
+      try {
+        audioIntro.pause();
+        audioIntro.currentTime = 0;
+        updateCounter(1, questions.length);
+      } catch (e) {}
+      startQuiz();
+    });
+
+    function startQuiz() {
+      currentIndex = 0;
+      renderQuestion(currentIndex);
+    }
+
+    function renderQuestion(idx) {
+      if (idx >= questions.length) return finishQuiz();
+      const q = questions[idx];
+      stopAllAudio();
+      updateCounter(idx, questions.length);
+
+      playVideo(q.video);
+      activeVideo.muted = true;
+
+      if (q.audio) {
+        const voice = new Audio(q.audio);
+        voice.volume = 1.0;
+
+        currentQuestionAudio = voice;
+      }
+
+      topAsk.innerHTML = `<div><h2>${q.title}</h2><div>${q.question}</div></div>`;
+      desc.textContent = '';
+      ui.style.background = 'rgba(153,255,221,0.01)';
+      ui.style.padding = '0';
+      controls.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.className = 'optionBtn';
+        b.textContent = (['A)', 'B)', 'C)'][i] || (i + 1) + ')') + ' ' + opt;
+        b.addEventListener('click', () => onAnswer(i, idx));
+        controls.appendChild(b);
+      });
+
+      const scoreLine = document.createElement('p');
+      scoreLine.style.color = '#9fd';
+      scoreLine.style.marginTop = '8px';
+      scoreLine.textContent = `Баллы: ${totalBalls}`;
+      controlskl.textContent = '';
+      controlskl.style.display='block';
+      const scoreLine2 = document.createElement('p2');
+      scoreLine2.style.color = '#ffffff';
+      scoreLine2.style.marginTop = '8px';
+      scoreLine2.textContent = `Баллы: ${totalBalls}`;
+      controlskl.appendChild(scoreLine2);
+    }
+
+    function onAnswer(selectedIndex, questionIdx) {
+      const q = questions[questionIdx];
+      if (selectedIndex === q.correctIndex) {
+        totalBalls += 1;
+        localStorage.setItem('total_balls', String(totalBalls));
+        controlskl.querySelector('p2').textContent = `Баллы: ${totalBalls}`;
+        playVideo("mp4/station2/Da_30Fps.mp4");
+
+        try { audioWrong.pause(); } catch (e) {}
+        stopAllAudio()
+        try {
+          audioCorrect.currentTime = 0;
+        } catch (e) {}
+        topAsk.innerHTML = `<div><h2>Правильно!</h2><div>${q.rightText}</div></div>`;
+        desc.textContent = '';
+        ui.style.background = 'rgba(153,255,221,0)';
+        ui.style.padding = '0';
+        controls.innerHTML = '';
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'primary';
+        nextBtn.textContent = 'Далее';
+        nextBtn.addEventListener('click', () => renderQuestion(questionIdx + 1));
+        controls.appendChild(nextBtn);
+        setTimeout(() => renderQuestion(questionIdx + 1), 7000);
+      } else {
+        try { audioCorrect.pause(); } catch (e) {}
+        stopAllAudio()
+        try {
+          audioWrong.currentTime = 0;
+        } catch (e) {}
+        playVideo("mp4/station2/2_NO_30Fps 2.mp4");
+        topAsk.innerHTML = `<div><h2>Подумай ещё</h2><div>${q.wrongText}</div></div>`;
+        desc.textContent = '';
+        ui.style.background = 'rgba(153,255,221,0)';
+        ui.style.padding = '0';
+        controls.innerHTML = '';
+        const retryBtn = document.createElement('button');
+        retryBtn.className = 'primary';
+        retryBtn.textContent = 'Попробовать ещё';
+        retryBtn.addEventListener('click', () => renderQuestion(questionIdx));
+        controls.appendChild(retryBtn);
+        setTimeout(() => renderQuestion(questionIdx), 7000);
+      }
+    }
+
+    function finishQuiz() {
+      stopAllAudio();
+      playVideo("mp4/station1/waiting_coffe_30Fps.mp4", true);
+
+      try {
+        audioFinal.currentTime = 0;
+      } catch (e) {}
+      topAsk.innerHTML = `<div><h2>Отличная работа!</h2><div>Ты прошёл станцию. Твои баллы: ${totalBalls}</div></div>`;
+      desc.textContent = '';
+      ui.style.background = 'rgba(153,255,221,0)';
+      ui.style.padding = '0';
+      controls.innerHTML = '';
+      const next = document.createElement('button');
+      next.className = 'primary';
+      next.textContent = 'Вперёд, на поиски следующей станции!';
+      next.addEventListener('click', () => {
+        localStorage.setItem("currentStation", 'mainStation3.html');
+        window.location.href = 'qr.html';
+      });
+      controls.appendChild(next);
+    }
+  }
+
+
+  /* Инициализация */
+  const video1 = document.getElementById('sbercat-video-1');
+  const video2 = document.getElementById('sbercat-video-2');
+  activeVideo = video1;
+
+  [video1, video2].forEach(v => {
+    v.addEventListener('ended', function() {
+      playVideo('mp4/station2/cat_2_scene_waiting_30Fps.mp4', true);
+    });
+  });
+
+  const currentFile = window.location.pathname.split('/').pop();
+  let expectedStation = localStorage.getItem('currentStation');
+  console.log('expectedStation:', expectedStation);
+  console.log('currentFile:', currentFile);
+
+  if ((currentFile !== expectedStation) && expectedStation) {
+    handleWrongStation();
+  } else {
+    setupQuiz();
+  }
+
+  // Function to start webcam stream
+  async function startWebcam() {
+      const videoElement = document.getElementById('webcam-feed');
+      try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+          videoElement.srcObject = stream;
+      } catch (err) {
+          console.error("Error accessing webcam: ", err);
+          // Optionally, display a message to the user that webcam access failed
+          // or hide the video element if it's not crucial.
+      }
+  }
+
+  // Call this function when the script starts
+  startWebcam();
+
+  const canvas = document.getElementById('cat-canvas');
+  const ctx = canvas.getContext('2d');
+
+  function applyChromaKey(videoElement) {
+      if (!ctx || !canvas || !videoElement.videoWidth) return;
+
+      // Set canvas dimensions to match video to avoid distortion, only if changed
+      if (canvas.width !== videoElement.videoWidth) {
+          canvas.width = videoElement.videoWidth;
+          canvas.height = videoElement.videoHeight;
+      }
+
+      ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+
+      try {
+          const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = frame.data;
+          const threshold = 100;
+          const maxGreen = 110;
+
+          for (let i = 0; i < d.length; i += 4) {
+              const r = d[i];
+              const g = d[i + 1];
+              const b = d[i + 2];
+
+              // Violet chroma key
+              if (b > r + threshold && b > g + threshold && g < maxGreen) {
+                  d[i + 3] = 0; // Set alpha to 0
+              }
+          }
+          ctx.putImageData(frame, 0, 0);
+      } catch (e) {
+          console.error("Chroma key error:", e);
+      }
+  }
+
+  function renderLoop() {
+      if (activeVideo && !activeVideo.paused && !activeVideo.ended) {
+          applyChromaKey(activeVideo);
+      }
+      requestAnimationFrame(renderLoop);
+  }
+
+  // Start the render loop
+  renderLoop();
+</script>
+</body>
+</html>
